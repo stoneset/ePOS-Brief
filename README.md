@@ -50,7 +50,7 @@ docker compose restart
 ## Mise en route
 
 1. **Réglages > Imprimante** : adresse IP de l'imprimante, port 9100, puis « Imprimer un ticket de test ». Le ticket de test vérifie les accents, la largeur (42 colonnes) et les tailles de caractères.
-2. **Réglages > Planning** : heure d'impression et modèle de ticket pour chaque jour de la semaine (ou « Pas d'impression »).
+2. **Réglages > Planning** : fuseau horaire, et pour chaque jour de la semaine le modèle de ticket (ou « Pas d'impression ») et l'heure d'impression. Le bouton « Impression auto : ON/OFF » en haut de chaque page coupe ou relance toutes les impressions planifiées (vacances).
 3. Activer les sources voulues. Chaque onglet a un bouton « Tester » qui utilise les réglages enregistrés.
 4. **Modèles** : aperçu des modèles, modèle personnalisé (blocs et ordre), logo ASCII, nombre de lignes de remarques.
 5. **Tableau de bord** : aperçu du ticket avec les vraies données, « Imprimer maintenant », historique et réimpression.

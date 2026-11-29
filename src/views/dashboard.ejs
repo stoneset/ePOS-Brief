@@ -10,6 +10,8 @@
         <% if (next) { %>
           <p class="fs-5 mb-1"><%= next.when %></p>
           <p class="text-secondary mb-0">Modèle <%= next.template %> - <a href="/settings#schedule">modifier le planning</a></p>
+        <% } else if (!scheduleEnabled) { %>
+          <p class="fs-5 mb-1 text-danger">Impression automatique coupée</p>
         <% } else { %>
           <p class="mb-0">Aucune impression planifiée. <a href="/settings#schedule">Régler le planning</a></p>
         <% } %>

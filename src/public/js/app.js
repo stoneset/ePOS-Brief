@@ -20,6 +20,9 @@
     show();
   }
 
+  const toggle = $('.system-toggle');
+  if (toggle) toggle.form.addEventListener('submit', () => { toggle.form.elements.back.value = location.pathname + location.hash; });
+
   // Evite les doubles clics sur les formulaires d'impression
   $$('form[data-busy]').forEach((form) => form.addEventListener('submit', () => {
     $$('button', form).forEach((b) => { b.disabled = true; });
@@ -181,6 +184,20 @@
         window.location.reload();
       } catch (e) { msg.textContent = e.message; }
     });
+  }
+
+  // Planning : copier l'heure du lundi, griser l'heure des jours sans impression
+  const sameTime = $('#sc-same-time');
+  if (sameTime) {
+    sameTime.addEventListener('click', () => {
+      const monday = $('#sc-time-1').value;
+      $$('[data-day-time]').forEach((input) => { input.value = monday; });
+    });
+    const refresh = () => $$('[data-day-row]').forEach((row) => {
+      $('[data-day-time]', row).classList.toggle('opacity-50', !$('[data-day-template]', row).value);
+    });
+    $$('[data-day-template]').forEach((sel) => sel.addEventListener('change', refresh));
+    refresh();
   }
 
   // Tableau de bord : apercu du ticket avec les vraies donnees

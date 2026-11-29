@@ -83,11 +83,30 @@ test('réglages : enregistrement, validation, secrets jamais renvoyés', async (
   s = await getSettings();
   assert.deepEqual([s.trello.enabled, s.trello.key, s.trello.token, s.trello.listId], [false, 'CLE-SECRETE', 'TOKEN-SECRET', 'l2']);
 
-  await req('/settings/schedule', { method: 'POST', form: { enabled: 'on', time: '07:15', timezone: 'Pas/Un/Fuseau', day_1: 'lundi', day_2: 'inconnu', day_6: 'weekend' } });
+  await req('/settings/schedule', { method: 'POST', form: { time_1: '07:15', time_6: '09:30', time_7: '25:99', timezone: 'Pas/Un/Fuseau', day_1: 'lundi', day_2: 'inconnu', day_6: 'weekend' } });
   s = await getSettings();
-  assert.equal(s.schedule.time, '07:15');
+  assert.deepEqual(s.schedule.times, { 1: '07:15', 2: '06:30', 3: '06:30', 4: '06:30', 5: '06:30', 6: '09:30', 7: '06:30' });
+  assert.equal(s.schedule.enabled, true, 'le formulaire ne touche pas à l\'interrupteur');
   assert.equal(s.schedule.timezone, 'Europe/Paris', 'fuseau invalide refusé');
   assert.deepEqual(s.schedule.days, { 1: 'lundi', 2: '', 3: '', 4: '', 5: '', 6: 'weekend', 7: '' });
+  await req('/settings/schedule', { method: 'POST', form: { timezone: 'Asia/Tokyo', day_1: 'lundi' } });
+  assert.equal((await getSettings()).schedule.timezone, 'Asia/Tokyo');
+  const tzPage = await req('/settings');
+  assert.match(tzPage.text, /<option value="Asia\/Tokyo" selected>Asia\/Tokyo<\/option>/);
+  assert.match(tzPage.text, /<optgroup label="Europe">/);
+  await req('/settings/schedule', { method: 'POST', form: { timezone: 'Europe/Paris', day_1: 'lundi', day_6: 'weekend' } });
+
+  // interrupteur general
+  assert.match((await req('/')).text, /Impression auto : ON/);
+  assert.equal((await req('/system/toggle', { method: 'POST', form: { back: '/templates' } })).location, '/templates');
+  assert.equal((await getSettings()).schedule.enabled, false);
+  const off = await req('/');
+  assert.match(off.text, /Impression auto : OFF/);
+  assert.match(off.text, /Impression automatique coupée/);
+  assert.equal((await req('/system/toggle', { method: 'POST', form: { back: '//evil.example' } })).location, '/');
+  assert.equal((await getSettings()).schedule.enabled, true);
+  const fav = await fetch(`${base}/favicon.ico`);
+  assert.equal(fav.headers.get('content-type'), 'image/png');
 
   const body = new URLSearchParams();
   body.append('enabled', 'on'); body.append('username', 'moi@example.com'); body.append('password', 'abcd-efgh');

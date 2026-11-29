@@ -26,7 +26,8 @@ const DEFAULTS = {
   printer: { host: '', port: 9100, cols: 42, cut: true, timeoutMs: 5000 },
   schedule: {
     enabled: true,
-    time: '06:30',
+    time: '06:30', // heure par defaut, si un jour n'a pas d'heure propre
+    times: {}, // heure par jour : { 1: '06:30', ..., 7: '09:00' } (1 = lundi)
     timezone: 'Europe/Paris',
     // 1 = lundi ... 7 = dimanche ; '' = pas d'impression ce jour-la
     days: { 1: 'lundi', 2: 'classique', 3: 'classique', 4: 'classique', 5: 'classique', 6: 'weekend', 7: 'weekend' },

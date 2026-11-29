@@ -108,4 +108,12 @@ test('planning : prochaine impression selon l\'heure et les jours', async () => 
   s.schedule.enabled = false;
   assert.equal(scheduler.nextRun(s, at('2026-11-17T05:00')), null);
   assert.deepEqual(scheduler.parseTime('7:05'), { hour: 7, minute: 5 });
+  // heure propre a chaque jour
+  s.schedule.enabled = true;
+  s.schedule.times = { 1: '07:45', 4: '05:50' };
+  n = scheduler.nextRun(s, at('2026-11-17T07:00')); // mardi apres 06:30 : jeudi 05:50
+  assert.equal(n.at.toISO().slice(0, 16), '2026-11-19T05:50');
+  n = scheduler.nextRun(s, at('2026-11-20T12:00')); // vendredi : lundi 07:45
+  assert.equal(n.at.toISO().slice(0, 16), '2026-11-23T07:45');
+  assert.equal(scheduler.timeFor(s, 2), '06:30', 'repli sur l\'heure par défaut');
 });

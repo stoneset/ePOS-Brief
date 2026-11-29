@@ -15,7 +15,7 @@ async function createApp() {
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, 'views'));
 
-  app.get('/favicon.ico', (req, res) => res.status(204).end());
+  app.get('/favicon.ico', (req, res) => res.sendFile(path.join(__dirname, 'public', 'favicon.png')));
   app.use('/static', express.static(path.join(__dirname, 'public')));
   app.use('/vendor/bootstrap', express.static(path.join(__dirname, '..', 'node_modules', 'bootstrap', 'dist')));
   app.use(express.urlencoded({ extended: true, limit: '200kb' }));
@@ -33,6 +33,7 @@ async function createApp() {
     res.locals.flash = req.session.flash || null;
     res.locals.currentUser = req.session.user || null;
     res.locals.path = req.path;
+    res.locals.systemOn = true;
     delete req.session.flash;
     req.flash = (type, text) => { req.session.flash = { type, text }; };
     next();
@@ -40,6 +41,11 @@ async function createApp() {
 
   app.use(auth.router);
   app.use(auth.requireAuth);
+  // etat de l'interrupteur general, affiche dans la barre du haut
+  app.use(async (req, res, next) => {
+    try { res.locals.systemOn = (await getSettings()).schedule.enabled; } catch { /* valeur par defaut */ }
+    next();
+  });
   app.use(require('./routes/dashboard'));
   app.use(require('./routes/settings'));
   app.use(require('./routes/templates'));

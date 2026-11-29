@@ -51,3 +51,7 @@
 .src-dot.on { background: var(--bs-success); border-color: var(--bs-success); }
 .nav-link.active .src-dot { border-color: #fff; }
 .nav-link.active .src-dot.on { background: #fff; }
+
+/* Interrupteur general dans la barre du haut */
+.system-toggle { display: inline-flex; align-items: center; gap: .5rem; }
+.system-dot { width: .6rem; height: .6rem; border-radius: 50%; background: #fff; }

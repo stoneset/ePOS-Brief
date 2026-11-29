@@ -27,10 +27,13 @@ const SECTIONS = {
   schedule: (b, s) => {
     const days = {};
     for (let d = 1; d <= 7; d++) days[d] = TEMPLATES[b[`day_${d}`]] ? b[`day_${d}`] : '';
-    const time = /^([01]?\d|2[0-3]):[0-5]\d$/.test(str(b.time)) ? str(b.time) : s.schedule.time;
+    const validTime = (v) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(str(v));
+    const times = {};
+    for (let d = 1; d <= 7; d++) times[d] = validTime(b[`time_${d}`]) ? str(b[`time_${d}`]) : scheduler.timeFor(s, d);
     const timezone = IANAZone.isValidZone(str(b.timezone)) ? str(b.timezone) : s.schedule.timezone;
     const holiday = b.holiday === 'skip' || TEMPLATES[b.holiday] ? b.holiday : '';
-    return { schedule: { enabled: bool(b.enabled), time, timezone, days, holiday } };
+    // l'interrupteur marche / arret est dans la barre du haut, pas dans ce formulaire
+    return { schedule: { timezone, days, times, holiday } };
   },
 
   weather: (b, s) => ({ weather: { enabled: bool(b.enabled), city: str(b.city, 80) || s.weather.city, latitude: num(b.latitude, s.weather.latitude), longitude: num(b.longitude, s.weather.longitude) } }),
@@ -102,12 +105,40 @@ const SECTIONS = {
   failure: (b) => ({ failure: { retryCount: int(b.retryCount, 0, 20, 3), retryDelayMin: int(b.retryDelayMin, 1, 120, 5), discordWebhook: /^https:\/\//i.test(str(b.discordWebhook, 500)) ? str(b.discordWebhook, 500) : '' } }),
 };
 
+// Fuseaux horaires IANA, groupes par region (Europe, America...)
+function timezoneGroups(current) {
+  const zones = new Set(Intl.supportedValuesOf('timeZone'));
+  zones.add('UTC');
+  if (current) zones.add(current);
+  const groups = {};
+  for (const z of [...zones].sort()) {
+    const region = z.includes('/') ? z.split('/')[0] : 'Autres';
+    (groups[region] = groups[region] || []).push(z);
+  }
+  return groups;
+}
+
+// Interrupteur general (barre du haut) : coupe ou relance toutes les impressions planifiees
+router.post('/system/toggle', async (req, res) => {
+  const current = await getSettings();
+  const saved = await saveSettings({ schedule: { enabled: !current.schedule.enabled } });
+  scheduler.start(saved);
+  clearPreviewCache();
+  req.flash(saved.schedule.enabled ? 'success' : 'warning', saved.schedule.enabled
+    ? 'Impression automatique réactivée.'
+    : 'Impression automatique coupée : plus aucun ticket planifié ne sortira jusqu\'à réactivation.');
+  const back = String(req.body.back || '/');
+  res.redirect(back.startsWith('/') && !back.startsWith('//') ? back : '/');
+});
+
 router.get('/settings', async (req, res) => {
   const s = await getSettings();
   res.render('settings', {
     title: 'Réglages',
     s,
     templates: TEMPLATES,
+    timezones: timezoneGroups(s.schedule.timezone),
+    timeFor: (d) => scheduler.timeFor(s, d),
     dayNames: ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'],
     // Indique seulement si un secret est enregistre, jamais sa valeur
     has: {
